@@ -91,8 +91,7 @@ def cuenta_mensajes_por_dia_semana(mensajes: list[Mensaje]) -> dict[str, int]:
     for mensaje in mensajes:  #DIAS_SEMANA[0] será lunes, por lo que accediendo al weekday() de cada mensaje obtenemos 
         lista_dias.append(DIAS_SEMANA[mensaje.fecha.weekday()])   # el día de cada mensaje
     return Counter(lista_dias)
-    
-    
+      
 def calcula_longitud_media_por_usuario(mensajes: list[Mensaje]) -> dict[str, float]:
     """
     Devuelve un diccionario con la longitud media de los mensajes por usuario.
@@ -103,22 +102,17 @@ def calcula_longitud_media_por_usuario(mensajes: list[Mensaje]) -> dict[str, flo
     Devuelve:
     dict[str, float]: Diccionario con la longitud media de los mensajes por usuario.
     """
-    
-    long_texto_por_usuario = defaultdict(int)
+    mensajes_usuario = cuenta_mensajes_por_usuario(mensajes)
+    longitudes_por_usuario = defaultdict(list)
+    media_por_usuario = defaultdict(float)
     usuarios = set(mensaje.usuario for mensaje in mensajes)
-    media_texto_por_usuario = defaultdict(int)
-    for usuario in usuarios:
-        for mensaje in mensajes:
-            if mensaje.usuario == usuario:
-                long_texto_por_usuario[usuario] += len(mensaje)
-        
-    for usuario in usuarios:
-        media_texto_por_usuario[usuario] = long_texto_por_usuario[usuario] / cuenta_mensajes_por_usuario(usuario)
-    
-    return media_texto_por_usuario
-        
 
+    for mensaje in mensajes:
+        longitudes_por_usuario[mensaje.usuario].append(len(mensaje.texto))
 
+    for usuario, longitudes in longitudes_por_usuario.items():
+        media_por_usuario[usuario] = sum(longitudes) / mensajes_usuario[usuario]
+    return media_por_usuario
 
 
 def detecta_dia_mas_activo(mensajes: list[Mensaje]) -> tuple[date, int]|None:
@@ -130,8 +124,13 @@ def detecta_dia_mas_activo(mensajes: list[Mensaje]) -> tuple[date, int]|None:
     Devuelve:
     tuple[date, int]|None: Tupla con la fecha y el número de mensajes, o None si no hay mensajes.
     """
-    # TODO: Ejercicio 5
-    pass
+    if not mensajes:
+        return
+    lista_fechas = []
+    for mensaje in mensajes:
+        lista_fechas.append(mensaje.fecha)
+    return Counter(lista_fechas).most_common(1)[0]
+    
 
 def analiza_palabras_caracteristicas(mensajes: list[Mensaje], usuario: str, n: int = 100) -> list[tuple[str, int]]:
     """
@@ -147,5 +146,14 @@ def analiza_palabras_caracteristicas(mensajes: list[Mensaje], usuario: str, n: i
     Devuelve:
     list[tuple[str, int]]: Lista con las n palabras más frecuentes y su conteo.
     """
-    # TODO: Ejercicio 6
-    pass
+    contador = Counter()
+    for mensaje in mensajes:
+        palabras = mensaje.texto.lower().split()
+        for palabra in palabras:
+            if not palabra.isalpha():
+                palabras.remove(palabra)
+        if mensaje.usuario == usuario:
+            contador.update(palabras)
+        elif mensaje.usuario != usuario:
+            contador.subtract(palabras)
+    return contador.most_common(n)
